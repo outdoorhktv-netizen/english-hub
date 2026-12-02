@@ -324,15 +324,21 @@ async function frequencyTranslate(text,lang){
  try{const r=await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(text.slice(0,450))+"&langpair="+pair);if(!r.ok)return "";const j=await r.json();return j.responseStatus===200?(j.responseData.translatedText||""):""}catch(e){return ""}
 }
 async function lookupFrequencyWord(word){
- if(frequencyDictionaryCache[word]){frequencyDetailWord=word;renderVocab();return}
+ const cached=frequencyDictionaryCache[word];
+ if(cached){
+  frequencyDetailWord=word;renderVocab();
+  const targetLang=currentLang,first=cached.meanings&&cached.meanings.flatMap(m=>m.definitions||[])[0];
+  if(first&&cached.translationLang!==targetLang)frequencyTranslate(first.definition,targetLang).then(v=>{if(frequencyDictionaryCache[word]&&currentLang===targetLang){frequencyDictionaryCache[word].translation=v;frequencyDictionaryCache[word].translationLang=targetLang;saveFrequencyDictionaryCache();renderVocab()}});
+  return;
+ }
  frequencyDetailWord=word;renderVocab();
  try{
   const r=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(word));
   if(!r.ok)throw new Error("lookup failed");
   const entries=await r.json(),entry=entries&&entries[0];if(!entry)throw new Error("empty");
   const meanings=(entry.meanings||[]).slice(0,5).map(m=>({pos:m.partOfSpeech||"",definitions:(m.definitions||[]).slice(0,3).map(d=>({definition:d.definition||"",example:d.example||""})).filter(d=>d.definition)}));
-  const first=meanings.flatMap(m=>m.definitions)[0];const translated=await frequencyTranslate(first?first.definition:"",currentLang);
-  frequencyDictionaryCache[word]={phonetics:(entry.phonetics||[]).filter(p=>p.text||p.audio).slice(0,3),meanings,translation:translated,translationLang:currentLang,error:!meanings.length};
+  const first=meanings.flatMap(m=>m.definitions)[0],translated=await frequencyTranslate(first?first.definition:"",currentLang);
+  frequencyDictionaryCache[word]={phonetics:(entry.phonetics||[]).filter(p=>p.text||p.audio).slice(0,3),meanings,translation:translated,translationLang:currentLang,license:entry.license||null,sourceUrls:entry.sourceUrls||[],error:!meanings.length};
  }catch(e){frequencyDictionaryCache[word]={error:true}}
  saveFrequencyDictionaryCache();renderVocab();
 }
@@ -344,7 +350,7 @@ function renderFrequencyDetail(){
  const phon=entry.phonetics||[],audio=phon.find(p=>p.audio)&&phon.find(p=>p.audio).audio,ipa=phon.find(p=>p.text)&&phon.find(p=>p.text).text||"";
  const meanings=(entry.meanings||[]).map(m=>'<div class="frequency-meaning"><strong>'+freqEsc(m.pos)+'</strong>'+m.definitions.map(d=>'<p>'+freqEsc(d.definition)+'</p>'+(d.example?'<p><em>“'+freqEsc(d.example)+'”</em></p>':'')).join("")+'</div>').join("");
  const trans=entry.translationLang===currentLang?entry.translation:"";
- return '<div class="frequency-detail" id="freqDetail"><div class="frequency-detail-head"><div><h4>'+freqEsc(word)+'</h4><div class="frequency-pron">'+t.pronunciation+': '+freqEsc(ipa||"—")+(audio?'<a class="frequency-audio" href="'+freqEsc(audio)+'" target="_blank" rel="noopener">'+t.play+' ▶</a>':'')+'</div></div><button class="frequency-btn" id="freqDetailClose">'+t.close+'</button></div><div class="frequency-meaning"><strong>'+t.meaning+'</strong>'+(meanings||'<p>'+t.notFound+'</p>')+'</div><div class="frequency-meaning"><strong>'+t.translation+'</strong><p class="zh">'+(trans?freqEsc(trans):t.network)+'</p><p>'+t.translateNote+'</p></div><div class="frequency-credit">'+t.source+': <a href="https://dictionaryapi.dev/" target="_blank" rel="noopener">Free Dictionary API</a> (Wiktionary data) · '+t.cached+'<br>Translation: <a href="https://mymemory.translated.net/" target="_blank" rel="noopener">MyMemory</a></div></div>';
+ return '<div class="frequency-detail" id="freqDetail"><div class="frequency-detail-head"><div><h4>'+freqEsc(word)+'</h4><div class="frequency-pron">'+t.pronunciation+': '+freqEsc(ipa||"—")+(audio?'<audio class="frequency-audio-player" controls preload="none" src="'+freqEsc(audio)+'"></audio>':'')+'</div></div><button class="frequency-btn" id="freqDetailClose">'+t.close+'</button></div><div class="frequency-meaning"><strong>'+t.meaning+'</strong>'+(meanings||'<p>'+t.notFound+'</p>')+'</div><div class="frequency-meaning"><strong>'+t.translation+'</strong><p class="zh">'+(trans?freqEsc(trans):t.network)+'</p><p>'+t.translateNote+'</p></div><div class="frequency-credit">'+t.source+': <a href="https://dictionaryapi.dev/" target="_blank" rel="noopener">Free Dictionary API</a> (Wiktionary contributors, CC BY-SA 3.0) · '+t.cached+'<br>Translation: <a href="https://mymemory.translated.net/" target="_blank" rel="noopener">MyMemory</a></div></div>';
 }
 const FREQUENCY_I18N={
  en:{tab:"Frequency lists",title:"English frequency word lists",desc:"Explore the most frequently used words, ordered by source rank. Choose a list size, search, and mark words you have studied.",size:"List size",search:"Search words…",searchBtn:"Search",all:"All words",newOnly:"Not studied",learnedOnly:"Studied",mark:"Mark studied",unmark:"Undo",rank:"Rank",page:"Page",prev:"Previous",next:"Next",loading:"Loading the frequency list…",error:"The word list could not be loaded. Please refresh and try again.",empty:"No words match your search.",count:"words",done:"studied",credit:"Source: david47k/top-english-wordlists · Google Books Ngram English dataset (20120701, 1950–2012). Cleaned to lowercase alphabetic words; original source order retained. CC BY 3.0. Frequency rank only; no definitions, IPA or CEFR levels.",back:"Back to vocabulary trainer"},
