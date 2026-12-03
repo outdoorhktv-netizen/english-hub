@@ -46,7 +46,9 @@ export async function onRequestPost({request,env}){
     await env.ENGLISH_HUB_AUTH.put("session:"+token,JSON.stringify({createdAt:Date.now()}),{expirationTtl:SESSION_TTL});
     return json({ok:true},200,{"Set-Cookie":cookieHeader(token),"Cache-Control":"no-store"});
   }catch(error){
-    console.error("English Hub login failed at",stage,error);
-    return json({error:"Login service error.",stage},500);
+    const detail=String(error?.message||error||"Unknown error").slice(0,240);
+    const errorType=String(error?.name||"Error").slice(0,80);
+    console.error("English Hub login failed at",stage,errorType,detail);
+    return json({error:"Login service error.",stage,errorType,detail},500);
   }
 }
