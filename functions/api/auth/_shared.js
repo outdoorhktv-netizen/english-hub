@@ -3,22 +3,8 @@ export function json(data,status=200,extra={}){return Response.json(data,{status
 export function getCookie(req,name){for(const x of (req.headers.get("Cookie")||"").split(";")){const p=x.trim(),i=p.indexOf("=");if(i>0&&p.slice(0,i)===name)return p.slice(i+1)}return""}
 export function cookieHeader(value,age=SESSION_TTL){return SESSION_COOKIE+"="+value+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+age}
 export function originAllowed(req){const o=req.headers.get("Origin");return !o||new URL(o).host===new URL(req.url).host}
-export async function hashPassword(p,salt){
-  salt=salt||crypto.getRandomValues(new Uint8Array(16));
-  const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(p),"PBKDF2",false,["deriveBits"]);
-  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:PASSWORD_ITERATIONS,hash:"SHA-256"},k,256);
-  const b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)));
-  return "pbkdf2$"+PASSWORD_ITERATIONS+"$"+b64(salt)+"$"+b64(bits);
-}
-export async function verifyPassword(p,encoded){
-  if(!encoded)return false;
-  const [scheme,it,salt64,hash64]=encoded.split("$"),iterations=Number(it);
-  if(scheme!=="pbkdf2"||!Number.isInteger(iterations)||iterations<1||iterations>PASSWORD_ITERATIONS||!salt64||!hash64)return false;
-  const dec=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),salt=dec(salt64),expected=dec(hash64);
-  const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(p),"PBKDF2",false,["deriveBits"]);
-  const actual=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations,hash:"SHA-256"},k,256));
-  if(actual.length!==expected.length)return false;
-  let d=0;for(let i=0;i<actual.length;i++)d|=actual[i]^expected[i];
-  return d===0;
-}
-export async function currentSession(req,env){const token=getCookie(req,SESSION_COOKIE);if(!token)return null;const value=await env.ENGLISH_HUB_AUTH.get("session:"+token);return value?{token,value}:null}
+export async function hashPassword(p,salt){salt=salt||crypto.getRandomValues(new Uint8Array(16));const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(p),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:PASSWORD_ITERATIONS,hash:"SHA-256"},k,256);const b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)));return "pbkdf2$"+PASSWORD_ITERATIONS+"$"+b64(salt)+"$"+b64(bits)}
+export async function verifyPassword(p,encoded){if(!encoded)return false;const [scheme,it,salt64,hash64]=encoded.split("$"),iterations=Number(it);if(scheme!=="pbkdf2"||!Number.isInteger(iterations)||iterations<1||iterations>PASSWORD_ITERATIONS||!salt64||!hash64)return false;const dec=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),salt=dec(salt64),expected=dec(hash64);const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(p),"PBKDF2",false,["deriveBits"]);const actual=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations,hash:"SHA-256"},k,256));if(actual.length!==expected.length)return false;let d=0;for(let i=0;i<actual.length;i++)d|=actual[i]^expected[i];return d===0}
+export async function currentSession(req,env){const token=getCookie(req,SESSION_COOKIE);if(!token||!env.ENGLISH_HUB_AUTH)return null;const raw=await env.ENGLISH_HUB_AUTH.get("session:"+token);if(!raw)return null;let data;try{data=JSON.parse(raw)}catch{return null}return{token,value:data,role:data.role||"admin",username:data.username||"admin",studentId:data.studentId||null}}
+export async function requireRole(request,env,role){const s=await currentSession(request,env);return s&&s.role===role?s:null}
+export async function createSession(env,details){const bytes=crypto.getRandomValues(new Uint8Array(32));const token=btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");await env.ENGLISH_HUB_AUTH.put("session:"+token,JSON.stringify({createdAt:Date.now(),...details}),{expirationTtl:SESSION_TTL});return token}

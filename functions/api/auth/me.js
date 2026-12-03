@@ -1,1 +1,1 @@
-import{currentSession,json}from"./_shared.js";export async function onRequestGet({request,env}){return await currentSession(request,env)?json({authenticated:true}):json({authenticated:false},401)}
+import{currentSession,json}from"./_shared.js";export async function onRequestGet({request,env}){const s=await currentSession(request,env);return s?json({authenticated:true,role:s.role,username:s.username,studentId:s.studentId}):json({authenticated:false},401)}

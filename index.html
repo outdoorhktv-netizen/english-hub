@@ -179,7 +179,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <div class="sidefoot">A thoughtful space for lifelong English learning.<br>Phase 1 · Foundation</div>
 </aside>
 <main class="main">
- <header class="topbar"><div class="crumb"><button class="mobilemenu" id="menuBtn">☰</button><span id="breadcrumb">Workspace / Dashboard</span></div><div class="top-actions"><select class="lang" id="language" aria-label="Language"><option value="en">English</option><option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option></select><button class="account-btn" id="accountBtn" type="button">Account</button><button class="account-btn" id="logoutBtn" type="button">Log out</button><div class="avatar">EH</div></div></header>
+ <header class="topbar"><div class="crumb"><button class="mobilemenu" id="menuBtn">☰</button><span id="breadcrumb">Workspace / Dashboard</span></div><div class="top-actions"><select class="lang" id="language" aria-label="Language"><option value="en">English</option><option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option></select><button class="account-btn" id="accountBtn" type="button">Account</button><a class="account-btn" id="studentAdminLink" href="/admin/students" style="display:none;text-decoration:none">Students</a><button class="account-btn" id="logoutBtn" type="button">Log out</button><div class="avatar">EH</div></div></header>
  <div class="content">
   <section class="page active" id="page-home">
    <div class="welcome"><div><div class="eyebrow" data-i18n="welcome">A better way to learn</div><h1 data-i18n="welcomeTitle">Make English part of your everyday.</h1><p data-i18n="welcomeDesc">Small, consistent steps. Real progress that lasts.</p></div><div class="datepill" id="today"></div></div>
@@ -266,8 +266,10 @@ const pad2=n=>String(n).padStart(2,"0");
 const dateKey=d=>d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
 const todayKey=()=>dateKey(new Date());
 let storageOK=true,currentPage="home",toastTimer=0,freqDetailShown=null,listenDraft=null,grammarListY=0,readingListY=0;
-function lsGet(k,f){try{const v=localStorage.getItem(k);return v===null?f:v}catch(e){storageOK=false;return f}}
-function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){if(storageOK){storageOK=false;toast(ui("storageOff"),null,7000)}return false}}
+let STORAGE_SCOPE="admin";
+function scopedStorageKey(k){return "english-hub:"+STORAGE_SCOPE+":"+k}
+function lsGet(k,f=null){try{const v=localStorage.getItem(scopedStorageKey(k));return v===null?f:v}catch(e){storageOK=false;return f}}
+function lsSet(k,v){try{localStorage.setItem(scopedStorageKey(k),v);return true}catch(e){if(storageOK){storageOK=false;toast(ui("storageOff"),null,7000)}return false}}
 const NEW_I18N={
 en:{storageOff:"Your browser is blocking local storage, so progress can't be saved in this session.",retry:"Try again",tryAgain:"Retake quiz",nothingDue:"Nothing is due for review right now. Try learning some new words.",nothingToStudy:"No words match the current filters. Clear the level or topic filter and try again.",noSpeech:"Speech playback isn't supported in this browser.",anotherSession:"Start another session",kbdHint:"Space to flip · keys 1–4 to grade",answered:"answered",passed:"Passed — well done!",sessionSaved:"Listening session saved.",deleted:"Deleted.",undo:"Undo",draftSaved:"Draft saved",draftUnsaved:"Unsaved changes",draftEditing:"Editing a saved draft",replaced:"Editor content replaced.",menu:"Menu"},
 "zh-TW":{storageOff:"瀏覽器封鎖了本機儲存，本次學習進度無法保存。",retry:"重試",tryAgain:"重新測驗",nothingDue:"目前沒有需要複習的單字，不如學習一些新單字。",nothingToStudy:"沒有符合目前篩選條件的單字，請清除程度或主題篩選後再試。",noSpeech:"此瀏覽器不支援語音播放。",anotherSession:"再學一輪",kbdHint:"空白鍵翻面 · 按 1–4 評分",answered:"已作答",passed:"已通過，做得好！",sessionSaved:"已儲存聽力紀錄。",deleted:"已刪除。",undo:"復原",draftSaved:"草稿已儲存",draftUnsaved:"有未儲存的更改",draftEditing:"正在編輯已儲存的草稿",replaced:"已替換編輯器內容。",menu:"選單"},
@@ -293,7 +295,7 @@ function afterPageChange(name,opts){currentPage=name;document.querySelectorAll("
  try{speechSynthesis.cancel()}catch(e){}}
 function recommendNext(v,gd,rd,a){if(v.due)return["iDue","iDueDesc","vocab"];const since=dateKey(new Date(Date.now()-2*864e5)),mins=k=>a.filter(x=>x.date>=since&&(x.kind===k||String(x.kind).indexOf(k+"-")===0)).reduce((n,x)=>n+x.minutes,0),o=[];if(gd<GRAMMAR_LESSONS.length)o.push(["grammar",["iGrammarNext","iGrammarDesc","grammar"]]);if(rd<READING_PASSAGES.length)o.push(["reading",["iReadingNext","iReadingDesc","reading"]]);o.push(["listening",["iListenNext","iListenDesc","listening"]],["writing",["iWritingNext","iWritingDesc","writing"]]);o.sort((x,y)=>mins(x[0])-mins(y[0]));return o[0][1]}
 const INSIGHTS_KEY="eh-learning-intelligence-v1";let insightsState={goal:30,activity:[]};
-function loadInsights(){try{const x=JSON.parse(localStorage.getItem(INSIGHTS_KEY)||"{}");insightsState={goal:[15,20,30,45,60].includes(+x.goal)?+x.goal:30,activity:Array.isArray(x.activity)?x.activity:[]}}catch(e){insightsState={goal:30,activity:[]}}}
+function loadInsights(){try{const x=JSON.parse(lsGet(INSIGHTS_KEY)||"{}");insightsState={goal:[15,20,30,45,60].includes(+x.goal)?+x.goal:30,activity:Array.isArray(x.activity)?x.activity:[]}}catch(e){insightsState={goal:30,activity:[]}}}
 function saveInsights(){lsSet(INSIGHTS_KEY,JSON.stringify(insightsState))}
 function recordStudy(kind,minutes,detail=""){const d=todayKey();insightsState.activity.push({kind,minutes:Math.max(1,Math.min(180,+minutes||1)),date:d,detail:String(detail).slice(0,80)});if(insightsState.activity.length>1200)insightsState.activity=insightsState.activity.slice(-1200);saveInsights()}
 function it(k){const d=PHASE3_I18N[currentLang]||PHASE3_I18N.en;return d[k]||PHASE3_I18N.en[k]||k}
@@ -336,7 +338,7 @@ let vocabState={progress:{},favorites:[],daily:{date:todayKey(),count:0},streak:
 let vocabChoices=null,vocabView="home",vocabMode="flash",vocabSession=[],vocabIndex=0,vocabRevealed=false,vocabAnswered=false,vocabAnswer="",vocabCorrect=false,vocabScore=0,vocabReviewed=0,vocabNewCount=0,vocabSessionKind="mixed",vocabFilters={level:"",topic:"",search:""};
 const escV=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function saveVocab(){lsSet(VOCAB_KEY,JSON.stringify(vocabState))}
-function loadVocab(){try{const x=JSON.parse(localStorage.getItem(VOCAB_KEY)||"{}");vocabState={...vocabState,...x,progress:x.progress||{},favorites:x.favorites||[],daily:x.daily||{date:todayKey(),count:0},streak:x.streak||{last:"",days:0}}}catch(e){}if(vocabState.daily.date!==todayKey())vocabState.daily={date:todayKey(),count:0}}
+function loadVocab(){try{const x=JSON.parse(lsGet(VOCAB_KEY)||"{}");vocabState={...vocabState,...x,progress:x.progress||{},favorites:x.favorites||[],daily:x.daily||{date:todayKey(),count:0},streak:x.streak||{last:"",days:0}}}catch(e){}if(vocabState.daily.date!==todayKey())vocabState.daily={date:todayKey(),count:0}}
 function vProgress(w){return vocabState.progress[w.id]||{reps:0,interval:0,ease:2.5,due:0,learned:false,mastered:false}}
 function dueWords(){const now=Date.now();return VOCAB_WORDS.filter(w=>{const p=vProgress(w);return p.learned&&p.due<=now})}
 function newWords(){return VOCAB_WORDS.filter(w=>!vProgress(w).learned)}
@@ -364,10 +366,10 @@ const FREQUENCY_DICT_I18N={
  "zh-CN":{details:"单词详情",close:"关闭",loading:"正在查询单词…",notFound:"词典暂时找不到这个单词。",lookupError:"词典服务暂时无法使用。",pronunciation:"发音",play:"播放",meaning:"英文释义",translation:"中文解释",translateNote:"中文解释由机器翻译生成，建议结合语境核对。",source:"词典数据来源",cached:"已保存在此设备",network:"首次查询需要连接互联网。",review:"间隔复习",notScheduled:"尚未安排复习",nextReview:"下次复习"}
 };
 let frequencyDetailWord=null,frequencyDictionaryCache={},frequencySrs={};
-function loadFrequencySrs(){try{frequencySrs=JSON.parse(localStorage.getItem("eh-frequency-srs-v1")||"{}")||{}}catch(e){frequencySrs={}}}
+function loadFrequencySrs(){try{frequencySrs=JSON.parse(lsGet("eh-frequency-srs-v1")||"{}")||{}}catch(e){frequencySrs={}}}
 function saveFrequencySrs(){try{lsSet("eh-frequency-srs-v1",JSON.stringify(frequencySrs))}catch(e){}}
 function rateFrequencyReview(word,rating){const old=frequencySrs[word]||{reps:0},reps=old.reps||0;let days;if(rating==="again")days=10/1440;else if(rating==="good")days=[1,3,7,14,30][Math.min(reps,4)];else days=[4,8,16,30,45][Math.min(reps,4)];frequencySrs[word]={reps:rating==="again"?0:reps+1,interval:days,dueAt:Date.now()+days*86400000,lastReviewed:Date.now()};saveFrequencySrs();frequencyLearned.add(word);saveFrequencyProgress();recordStudy("vocab-frequency-review",1,word);renderVocab()}
-function loadFrequencyDictionaryCache(){try{frequencyDictionaryCache=JSON.parse(localStorage.getItem("eh-frequency-dictionary-v1")||"{}")||{};for(const k of Object.keys(frequencyDictionaryCache)){const c=frequencyDictionaryCache[k];if(!c||(c.error&&!c.notFound))delete frequencyDictionaryCache[k]}}catch(e){frequencyDictionaryCache={}}}
+function loadFrequencyDictionaryCache(){try{frequencyDictionaryCache=JSON.parse(lsGet("eh-frequency-dictionary-v1")||"{}")||{};for(const k of Object.keys(frequencyDictionaryCache)){const c=frequencyDictionaryCache[k];if(!c||(c.error&&!c.notFound))delete frequencyDictionaryCache[k]}}catch(e){frequencyDictionaryCache={}}}
 function saveFrequencyDictionaryCache(){try{const out={};for(const k of Object.keys(frequencyDictionaryCache)){if(!frequencyDictionaryCache[k].transient)out[k]=frequencyDictionaryCache[k]}lsSet("eh-frequency-dictionary-v1",JSON.stringify(out))}catch(e){}}
 function freqEsc(v){return escV(String(v||""))}
 async function frequencyTranslate(text,lang){
@@ -413,7 +415,7 @@ const FREQUENCY_I18N={
  "zh-CN":{tab:"高频词汇表",title:"英文高频词汇表",desc:"按照原始资料的使用频率排序，探索常见英文单词。可选择词表范围、搜索单词，并标记已学习的词汇。",size:"词表范围",search:"搜索英文单词…",searchBtn:"搜索",all:"全部单词",newOnly:"尚未学习",learnedOnly:"已学习",mark:"标记已学习",unmark:"取消标记",rank:"排名",page:"页数",prev:"上一页",next:"下一页",loading:"正在加载高频词汇表…",error:"无法加载词表，请刷新页面后重试。",empty:"没有符合条件的单词。",count:"个单词",done:"已学习",due:"待复习",again:"忘记了 · 10 分钟",good:"记得 · 1 天后",easy:"很熟悉 · 延长间隔",credit:"数据来源：david47k/top-english-wordlists，Google Books Ngram 英文数据集（20120701，1950–2012），CC BY 3.0。词典详情另行查询，不推测 CEFR 级别。",back:"返回词汇训练"}
 };
 let frequencyStatus="idle",frequencyWords=null,frequencyLoadError=false,frequencyLearned=new Set(),frequencyPage=0,frequencySize=1000,frequencySearch="",frequencyFilter="all";
-function loadFrequencyProgress(){try{const x=JSON.parse(localStorage.getItem("eh-frequency-vocab-v1")||"[]");frequencyLearned=new Set(Array.isArray(x)?x:[])}catch(e){frequencyLearned=new Set()}}
+function loadFrequencyProgress(){try{const x=JSON.parse(lsGet("eh-frequency-vocab-v1")||"[]");frequencyLearned=new Set(Array.isArray(x)?x:[])}catch(e){frequencyLearned=new Set()}}
 function saveFrequencyProgress(){lsSet("eh-frequency-vocab-v1",JSON.stringify([...frequencyLearned]))}
 function loadFrequencyList(){if(frequencyStatus==="loading")return;frequencyStatus="loading";fetchJSONFirst(["./data/top-english-words.json","./top-english-words.json"]).then(data=>{if(!data||!Array.isArray(data.words))throw new Error("Invalid word data");frequencyWords=data.words;frequencyStatus="ready"}).catch(()=>{frequencyStatus="error"}).then(()=>{if(vocabView==="frequency")renderVocab()})}
 function renderFrequencyWords(root){
@@ -508,7 +510,7 @@ translations.en.readingNav="Reading Lab";translations["zh-TW"].readingNav="閱�
 const grammarText=k=>(grammarUI[currentLang]||grammarUI.en)[k]||grammarUI.en[k]||k;
 let grammarState={completed:{},scores:{},attempts:{}};
 let grammarLevel="all",grammarModule="all",grammarSearch="",grammarCurrent=null,grammarAnswers={},grammarSubmitted=false;
-function loadGrammar(){try{const x=JSON.parse(localStorage.getItem(GRAMMAR_KEY)||"{}");grammarState={completed:x.completed||{},scores:x.scores||{},attempts:x.attempts||{}}}catch(e){grammarState={completed:{},scores:{},attempts:{}}}}
+function loadGrammar(){try{const x=JSON.parse(lsGet(GRAMMAR_KEY)||"{}");grammarState={completed:x.completed||{},scores:x.scores||{},attempts:x.attempts||{}}}catch(e){grammarState={completed:{},scores:{},attempts:{}}}}
 function saveGrammar(){lsSet(GRAMMAR_KEY,JSON.stringify(grammarState))}
 function grammarLessonCount(level){return GRAMMAR_LESSONS.filter(x=>!level||x.level===level).length}
 function renderGrammar(){
@@ -556,7 +558,7 @@ en:{readingNav:"Reading Lab",listeningNav:"Listening Lab",title:"Read with purpo
 const readingText=k=>(readingUI[currentLang]||readingUI.en)[k]||readingUI.en[k]||k;
 let readingState={completed:{},scores:{},attempts:{}};
 let readingLevel="all",readingSearch="",readingCurrent=null,readingAnswers={},readingSubmitted=false;
-function loadReading(){try{const x=JSON.parse(localStorage.getItem(READING_KEY)||"{}");readingState={completed:x.completed||{},scores:x.scores||{},attempts:x.attempts||{}}}catch(e){readingState={completed:{},scores:{},attempts:{}}}}
+function loadReading(){try{const x=JSON.parse(lsGet(READING_KEY)||"{}");readingState={completed:x.completed||{},scores:x.scores||{},attempts:x.attempts||{}}}catch(e){readingState={completed:{},scores:{},attempts:{}}}}
 function saveReading(){lsSet(READING_KEY,JSON.stringify(readingState))}
 function renderReading(){
  const root=$("#readingApp");if(!root)return;
@@ -627,7 +629,7 @@ const LISTEN_UI={en:{listeningNav:"Listening Lab",title:"Train your ear with rea
 "zh-CN":{listeningNav:"听力训练室",title:"用真实英语训练听力。",desc:"以 Podcast 为核心的听力资源、引导练习和个人学习记录。",all:"全部 Podcast",search:"搜索 Podcast、主题或口音…",listen:"前往官方节目收听 ↗",done:"已练习",mark:"标记为已练习",log:"我的听力记录",steps:"20 分钟听力练习流程",resources:"更多听力练习",saved:"听力记录保存在当前设备的浏览器。",empty:"没有符合搜索条件的 Podcast。",level:"建议程度",accent:"口音",format:"节目形式",minutes:"收听分钟数",episode:"单集／标题",source:"Podcast 节目",url:"单集网址（选填）",date:"日期",notes:"内容大意／笔记",vocab:"新单词或短语",save:"保存听力记录",remove:"删除",total:"已保存记录",podcasts:"Podcast 资源",tips:"练习方法",searchTip:"选择接近自己水平的节目，先从较短单集开始，再选择性重听。",groupBeginner:"初级友好",groupIntermediate:"中级",groupAdvanced:"高级",groupTech:"科技 Podcast",groupInterview:"访谈 Podcast"}};
 const listeningText=k=>(LISTEN_UI[currentLang]||LISTEN_UI.en)[k]||LISTEN_UI.en[k]||k;
 let listeningGroup="all",listeningSearch="",listeningLog=[];
-function loadListening(){try{const x=JSON.parse(localStorage.getItem(LISTENING_KEY)||"[]");listeningLog=Array.isArray(x)?x:[]}catch(e){listeningLog=[]}}
+function loadListening(){try{const x=JSON.parse(lsGet(LISTENING_KEY)||"[]");listeningLog=Array.isArray(x)?x:[]}catch(e){listeningLog=[]}}
 function saveListening(){lsSet(LISTENING_KEY,JSON.stringify(listeningLog))}
 function renderListening(){const root=$("#listeningApp");if(!root)return;$("#listeningPageTitle").textContent=listeningText("title");$("#listeningPageDesc").textContent=listeningText("desc");$("#listeningLocalNote").textContent=listeningText("saved");
  const practiced=new Set(listeningLog.map(x=>x.podcastId));const groups=["all","Beginner friendly","Intermediate","Advanced","Tech podcasts","Interview podcasts"];
@@ -664,7 +666,7 @@ const writingPrompts=[
 {id:"c2-analysis",level:"C2",type:"Analysis",topic:"Environment",title:"Beyond individual responsibility",task:"Analyse the limits of individual action in addressing environmental challenges. Consider institutions, incentives and collective behaviour, then propose a coherent framework.",target:"300–400 words",structure:["Frame the complexity","Analyse structural and behavioural factors","Propose an integrated framework"]}
 ];
 let writingDrafts=[],writingCurrentId=null;
-function loadWriting(){try{const d=JSON.parse(localStorage.getItem(WRITING_KEY)||"[]");writingDrafts=Array.isArray(d)?d:[]}catch(e){writingDrafts=[]}}
+function loadWriting(){try{const d=JSON.parse(lsGet(WRITING_KEY)||"[]");writingDrafts=Array.isArray(d)?d:[]}catch(e){writingDrafts=[]}}
 function saveWriting(){lsSet(WRITING_KEY,JSON.stringify(writingDrafts))}
 function wt(k){return (WRITING_I18N[currentLang]||WRITING_I18N.en)[k]||WRITING_I18N.en[k]||k}
 function renderWriting(){
@@ -713,6 +715,9 @@ function renderWriting(){
 function wordCount(t){return (String(t||"").trim().match(/[A-Za-z0-9’'-]+/g)||[]).length}
 
 
+(async function bootForAccount(){
+ try{const response=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});if(!response.ok)throw new Error('Unable to load account');const account=await response.json();STORAGE_SCOPE=account.role==='student'?'student:'+account.studentId:'admin';}
+ catch(error){console.error('Account context unavailable',error);STORAGE_SCOPE='admin';}
 loadListening();
 
 loadReading();
@@ -724,7 +729,7 @@ init();initVocab();renderGrammar();renderReading();renderListening();renderWriti
 /* ===== Wrap re-rendering views so keyboard focus and caret survive a re-render ===== */
 [["renderVocab","#vocabApp"],["renderGrammar","#grammarApp"],["renderGrammarLesson","#grammarApp"],["renderReading","#readingApp"],["renderReadingPassage","#readingApp"],["renderListening","#listeningApp"]].forEach(([n,sel])=>{const orig=window[n];window[n]=function(){const a=arguments,self=this;return keepFocus($(sel),()=>orig.apply(self,a))}});
 /* ===== Session-level behaviour: history, sidebar, shortcuts, midnight rollover ===== */
-(function initExtras(){
+function initExtras(){
  $("#scrim").onclick=()=>setSidebar(false);
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#sidebar").classList.contains("open")){setSidebar(false);$("#menuBtn").focus()}});
  const mq=matchMedia("(max-width:720px)");if(mq.addEventListener)mq.addEventListener("change",syncSidebarInert);syncSidebarInert();
@@ -734,6 +739,8 @@ init();initVocab();renderGrammar();renderReading();renderListening();renderWriti
   else if(vocabRevealed&&/^[1-4]$/.test(e.key)){const b=$('[data-grade="'+["again","hard","good","easy"][+e.key-1]+'"]');if(b)b.click()}});
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")return;rolloverDaily();updateToday();if(currentPage==="insights")renderInsights();else if(currentPage==="vocab"&&vocabView==="home")renderVocab()});
  const h=location.hash.slice(1);if(h&&$("#page-"+h))showPage(h,{fromHistory:true,scroll:false,focus:false});
+}
+initExtras();
 })();
 </script><style>
 .account-btn{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:9px;padding:8px 11px;font-size:12px;font-weight:650}.account-btn:hover{border-color:#c49a5b;background:#fbf8f2}
@@ -741,7 +748,7 @@ init();initVocab();renderGrammar();renderReading();renderListening();renderWriti
 .account-dialog h2{font:500 25px Georgia;margin:0 0 5px;color:var(--navy)}.account-dialog p{font-size:12px;color:var(--muted);margin:0 0 18px}.account-dialog label{display:block;font-size:12px;color:#526174;margin:12px 0 5px}.account-dialog input{width:100%;border:1px solid var(--line);border-radius:9px;padding:11px 12px;font-size:14px}
 .account-dialog-actions{display:flex;gap:8px;margin-top:18px}.account-dialog-actions button{flex:1}.account-msg{font-size:12px;min-height:18px;margin-top:10px;color:#9a493b}.account-msg.ok{color:#28633f}@media(max-width:720px){.top-actions{gap:5px}.account-btn{padding:7px 8px;font-size:10px}.top-actions .avatar{display:none}}
 </style>
-<div class="account-overlay" id="accountOverlay" role="dialog" aria-modal="true" aria-labelledby="accountTitle"><div class="account-dialog"><h2 id="accountTitle">Account security</h2><p>Change your administrator password. Use at least 12 characters.</p>
+<div class="account-overlay" id="accountOverlay" role="dialog" aria-modal="true" aria-labelledby="accountTitle"><div class="account-dialog"><h2 id="accountTitle">Account security</h2><p>Change your account password. Use at least 12 characters.</p>
 <form id="changePasswordForm"><label for="currentPassword">Current password</label><input id="currentPassword" type="password" autocomplete="current-password" required><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" required><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" required><div class="account-msg" id="accountMsg" role="status" aria-live="polite"></div><div class="account-dialog-actions"><button class="account-btn" id="cancelAccountBtn" type="button">Cancel</button><button class="primary" type="submit">Change password</button></div></form></div></div>
-<script>(function(){const $=id=>document.getElementById(id),overlay=$('accountOverlay'),form=$('changePasswordForm'),msg=$('accountMsg');const close=()=>overlay.classList.remove('open');$('accountBtn').addEventListener('click',()=>{msg.textContent='';msg.className='account-msg';form.reset();overlay.classList.add('open');$('currentPassword').focus()});$('cancelAccountBtn').addEventListener('click',close);overlay.addEventListener('click',e=>{if(e.target===overlay)close()});$('logoutBtn').addEventListener('click',async()=>{try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'})}finally{location.replace('/login.html')}});form.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='';const currentPassword=$('currentPassword').value,newPassword=$('newPassword').value;if(newPassword.length<12){msg.textContent='Use at least 12 characters.';return}if(newPassword!==$('confirmPassword').value){msg.textContent='The new passwords do not match.';return}const btn=form.querySelector('button[type="submit"]');btn.disabled=true;try{const r=await fetch('/api/auth/change-password',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({currentPassword,newPassword})}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Unable to change password.');msg.textContent='Password changed. Please sign in again.';msg.className='account-msg ok';setTimeout(()=>location.replace('/login.html'),900)}catch(err){msg.textContent=err.message}finally{btn.disabled=false}})})();</script>
+<script>(function(){const $=id=>document.getElementById(id),overlay=$('accountOverlay'),form=$('changePasswordForm'),msg=$('accountMsg');const close=()=>overlay.classList.remove('open');fetch('/api/auth/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(s=>{if(!s)return;const a=$('studentAdminLink');if(a&&s.role==='admin')a.style.display='inline-flex';const t=$('accountTitle');if(t)t.textContent=s.role==='student'?'Student account':'Administrator account'}).catch(()=>{});$('accountBtn').addEventListener('click',()=>{msg.textContent='';msg.className='account-msg';form.reset();overlay.classList.add('open');$('currentPassword').focus()});$('cancelAccountBtn').addEventListener('click',close);overlay.addEventListener('click',e=>{if(e.target===overlay)close()});$('logoutBtn').addEventListener('click',async()=>{try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'})}finally{location.replace('/login.html')}});form.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='';const currentPassword=$('currentPassword').value,newPassword=$('newPassword').value;if(newPassword.length<12){msg.textContent='Use at least 12 characters.';return}if(newPassword!==$('confirmPassword').value){msg.textContent='The new passwords do not match.';return}const btn=form.querySelector('button[type="submit"]');btn.disabled=true;try{const r=await fetch('/api/auth/change-password',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({currentPassword,newPassword})}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Unable to change password.');msg.textContent='Password changed. Please sign in again.';msg.className='account-msg ok';setTimeout(()=>location.replace('/login.html'),900)}catch(err){msg.textContent=err.message}finally{btn.disabled=false}})})();</script>
 </body></html>
