@@ -740,6 +740,7 @@ function initExtras(){
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")return;rolloverDaily();updateToday();if(currentPage==="insights")renderInsights();else if(currentPage==="vocab"&&vocabView==="home")renderVocab()});
  const h=location.hash.slice(1);if(h&&$("#page-"+h))showPage(h,{fromHistory:true,scroll:false,focus:false});
 }
+initExtras();
 })();
 </script><style>
 .account-btn{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:9px;padding:8px 11px;font-size:12px;font-weight:650}.account-btn:hover{border-color:#c49a5b;background:#fbf8f2}
