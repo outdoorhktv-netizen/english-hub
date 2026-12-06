@@ -24,3 +24,11 @@ Listening logs are stored in the browser's localStorage on the current device an
 
 ## Source and attribution
 Podcast recommendations and category structure are based on the Listening section of the public `yvoronoy/awesome-english` collection. English Hub links to the original publishers and does not claim ownership of their audio, transcripts or branding.
+
+
+## ECDICT Phase 1 · Full dictionary
+
+- Adds an authenticated full-dictionary search and word-detail experience to Vocabulary Trainer.
+- Uses a dedicated D1 database binding named `ENGLISH_HUB_DICTIONARY`; existing authentication and student progress remain in their current KV/local-storage paths.
+- Includes a local Python importer and indexed SQLite size preflight. The upstream CSV is large, so it is intentionally not committed to this repository.
+- See [ECDICT setup instructions](docs/ECdict-setup.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
