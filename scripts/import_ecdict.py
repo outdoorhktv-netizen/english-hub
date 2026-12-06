@@ -77,6 +77,10 @@ def main():
     if not source.is_file():
         parser.error(f"CSV file not found: {source}")
 
+    sql_path = Path(args.sql_out)
+    if sql_path.exists():
+        sql_path.unlink()
+
     preview = Path(args.preview_db)
     if preview.exists():
         preview.unlink()
