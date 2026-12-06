@@ -466,7 +466,7 @@ async function searchEcdictDictionary(){
  const input=$("#ecdictSearchInput");if(!input)return;
  const q=input.value.trim(),t=ECDICT_I18N[currentLang]||ECDICT_I18N.en;
  if(q.length<2){ecdictSearchState.error=t.min;renderVocab();return}
- ecdictSearchState.query=q;ecdictSearchState.loading=true;ecdictSearchState.error="";ecdictSearchState.selected=null;renderVocab();
+ ecdictSearchState.query=q;ecdictSearchState.results=[];ecdictSearchState.loading=true;ecdictSearchState.error="";ecdictSearchState.selected=null;renderVocab();
  try{
   const r=await fetch("/api/dictionary/search?q="+encodeURIComponent(q),{credentials:"same-origin",cache:"no-store"});
   const data=await r.json().catch(()=>({}));
