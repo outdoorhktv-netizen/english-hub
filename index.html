@@ -498,11 +498,11 @@ function renderEcdictDictionary(root){
  '<div class="frequency-detail"><strong>'+t.savedTitle+' ('+ecdictSavedWords.size+')</strong><div class="ecdict-saved" style="margin-top:10px">'+(saved||'<span class="ecdict-status">'+t.savedEmpty+'</span>')+'</div></div>'+
  '<button class="frequency-btn" id="ecdictBack">← '+t.back+'</button></div>';
  $("#ecdictSearchBtn").onclick=searchEcdictDictionary;$("#ecdictSearchInput").onkeydown=e=>{if(e.key==="Enter")searchEcdictDictionary()};
- $("[data-ecdict-open]").forEach(b=>b.onclick=()=>openEcdictWord(b.dataset.ecdictOpen));
- $("[data-ecdict-saved]").forEach(b=>b.onclick=()=>openEcdictWord(b.dataset.ecdictSaved));
+ Array.from(document.querySelectorAll("[data-ecdict-open]")).forEach(b=>b.onclick=()=>openEcdictWord(b.dataset.ecdictOpen));
+ Array.from(document.querySelectorAll("[data-ecdict-saved]")).forEach(b=>b.onclick=()=>openEcdictWord(b.dataset.ecdictSaved));
  if($("#ecdictCloseDetail"))$("#ecdictCloseDetail").onclick=()=>{ecdictSearchState.selected=null;renderVocab()};
  if($("#ecdictSaveWord"))$("#ecdictSaveWord").onclick=()=>{const w=ecdictSearchState.selected.word;if(ecdictSavedWords.has(w))ecdictSavedWords.delete(w);else{ecdictSavedWords.add(w);recordStudy("ecdict-save",1,w)}saveEcdictSavedWords();renderVocab()};
- $("[data-ecdict-rate]").forEach(b=>b.onclick=()=>rateFrequencyReview(ecdictSearchState.selected.word,b.dataset.ecdictRate));
+ Array.from(document.querySelectorAll("[data-ecdict-rate]")).forEach(b=>b.onclick=()=>rateFrequencyReview(ecdictSearchState.selected.word,b.dataset.ecdictRate));
  $("#ecdictBack").onclick=()=>{vocabView="frequency";renderVocab()};
 }
 
