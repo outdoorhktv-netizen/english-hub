@@ -60,3 +60,18 @@ The large upstream CSV is deliberately not committed to this repository.
 - The app remains usable if the dictionary binding has not yet been configured; the new tab displays a setup message and existing vocabulary features continue to work.
 - D1 Free currently has a 500 MB per-database storage limit. The preview guard is a preflight estimate, not a guarantee of the final Cloudflare storage size. Check the D1 database size after import.
 - The MIT notice is retained in `THIRD_PARTY_NOTICES.md`.
+
+
+## Verification checklist
+
+After the D1 import and Pages redeployment:
+
+- Sign in with a student account and open **Vocabulary Trainer → Full dictionary**.
+- Search for `apple` (exact match) and `app` (prefix matches).
+- Open a result and check pronunciation, definitions, translation, word forms and any available tags/ranks.
+- Save a word, refresh the page, and confirm it remains in **My saved words** for that signed-in account.
+- Try one spaced-review rating and confirm the review date changes.
+- Return to the existing Vocabulary Trainer and verify the existing word bank, flashcards and frequency lists still work.
+- Sign out and confirm the protected dictionary API cannot be used without signing in.
+
+The importer was syntax-checked and exercised against a small sample CSV. The complete upstream dataset has not yet been imported or tested against your Cloudflare account; do that only after the local size preflight passes.
