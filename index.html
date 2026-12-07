@@ -506,6 +506,58 @@ function renderEcdictDictionary(root){
  $("#ecdictBack").onclick=()=>{vocabView="frequency";renderVocab()};
 }
 
+
+/* Open English WordNet · independent semantic dictionary view */
+const WORDNET_I18N={
+ en:{title:"Open English WordNet",desc:"Explore different meanings of a word, synonyms in each meaning group, and semantic relationships.",placeholder:"Search a word, e.g. bank, run, light…",search:"Search WordNet",loading:"Searching WordNet…",empty:"No matching WordNet entries.",setup:"WordNet data has not been imported yet. The administrator must complete the one-time setup.",error:"WordNet is temporarily unavailable.",senses:"Meanings and senses",synonyms:"Words in the same meaning group",relations:"Semantic relationships",back:"Back to vocabulary trainer",close:"Clear selection",source:"Source: Open English WordNet 2025 · CC BY 4.0"},
+ "zh-TW":{title:"Open English WordNet 英語語義網",desc:"探索同一單字的不同意思、每個意思的同義詞，以及詞語之間的語義關係。",placeholder:"搜尋單字，例如 bank、run、light…",search:"搜尋 WordNet",loading:"正在搜尋語義網…",empty:"找不到相關詞條。",setup:"WordNet 資料尚未匯入。管理員需要先完成一次性設定。",error:"WordNet 暫時無法使用。",senses:"不同意思及詞義",synonyms:"同一詞義組的相關詞",relations:"語義關係",back:"返回詞彙訓練",close:"清除選擇",source:"資料來源：Open English WordNet 2025 · CC BY 4.0"},
+ "zh-CN":{title:"Open English WordNet 英语语义网",desc:"探索同一单词的不同含义、每个含义的同义词，以及词语之间的语义关系。",placeholder:"搜索单词，例如 bank、run、light…",search:"搜索 WordNet",loading:"正在搜索语义网…",empty:"没有找到相关词条。",setup:"WordNet 数据尚未导入。管理员需要先完成一次性设置。",error:"WordNet 暂时无法使用。",senses:"不同含义及词义",synonyms:"同一词义组的相关词",relations:"语义关系",back:"返回词汇训练",close:"清除选择",source:"数据来源：Open English WordNet 2025 · CC BY 4.0"}
+};
+let wordNetState={query:"",results:[],detail:null,loading:false,error:""};
+async function searchWordNet(){
+ const input=$("#wordnetSearchInput");if(!input)return;
+ const q=input.value.trim(),t=WORDNET_I18N[currentLang]||WORDNET_I18N.en;
+ if(q.length<2){wordNetState.error=t.empty;renderVocab();return}
+ wordNetState.query=q;wordNetState.results=[];wordNetState.detail=null;wordNetState.loading=true;wordNetState.error="";renderVocab();
+ try{
+  const r=await fetch("/api/wordnet/search?q="+encodeURIComponent(q),{credentials:"same-origin",cache:"no-store"});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(data.error||t.error);e.code=data.code||"";throw e}
+  wordNetState.results=Array.isArray(data.results)?data.results:[];
+ }catch(e){wordNetState.error=e.code==="DICTIONARY_NOT_CONFIGURED"?t.setup:(e.message||t.error)}
+ wordNetState.loading=false;renderVocab();
+}
+async function openWordNetWord(word){
+ const t=WORDNET_I18N[currentLang]||WORDNET_I18N.en;
+ wordNetState.loading=true;wordNetState.error="";wordNetState.detail=null;renderVocab();
+ try{
+  const r=await fetch("/api/wordnet/word?word="+encodeURIComponent(word),{credentials:"same-origin",cache:"no-store"});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(data.error||t.error);e.code=data.code||"";throw e}
+  wordNetState.detail=data;
+ }catch(e){wordNetState.error=e.code==="DICTIONARY_NOT_CONFIGURED"?t.setup:(e.message||t.error)}
+ wordNetState.loading=false;renderVocab();
+}
+function renderWordNet(root){
+ const t=WORDNET_I18N[currentLang]||WORDNET_I18N.en;
+ const results=wordNetState.results.map(x=>'<button class="ecdict-result" type="button" data-wordnet-open="'+freqEsc(x.lemma)+'"><span><strong>'+freqEsc(x.lemma)+'</strong><small>'+freqEsc(x.pos||"")+' · '+freqEsc(x.sense_id||"")+'</small></span><span class="ecdict-zh">'+freqEsc(x.definition||"")+'</span></button>').join("");
+ const detail=wordNetState.detail;
+ const senses=detail?detail.senses.map((x,i)=>'<div class="ecdict-detail-section"><strong>'+freqEsc(x.pos||"")+' · '+(i+1)+'</strong><p>'+freqEsc(x.definition||"No definition supplied.")+'</p><small>'+freqEsc(x.synset_id||"")+'</small></div>').join(""):"";
+ const synonyms=detail?detail.synonyms.map(x=>'<span class="ecdict-chip">'+freqEsc(x.lemma)+'</span>').join(" "):"";
+ const relations=detail?detail.relations.map(x=>'<div class="ecdict-detail-section"><strong>'+freqEsc(x.relation_type.replace(/_/g," "))+'</strong><p>'+freqEsc(x.target_words||x.target_synset_id)+'</p><small>'+freqEsc(x.target_definition||"")+'</small></div>').join(""):"";
+ root.innerHTML='<div class="ecdict-wrap"><div class="ecdict-intro"><h3>'+t.title+'</h3><p>'+t.desc+'</p></div><div class="ecdict-controls"><input id="wordnetSearchInput" type="search" maxlength="80" value="'+freqEsc(wordNetState.query)+'" placeholder="'+t.placeholder+'"><button class="frequency-btn primary" id="wordnetSearchBtn">'+t.search+'</button></div>'+
+ (wordNetState.loading?'<div class="ecdict-status" role="status">'+t.loading+'</div>':"")+
+ (wordNetState.error?'<div class="ecdict-status" role="status">'+freqEsc(wordNetState.error)+'</div>':"")+
+ (wordNetState.results.length?'<div class="ecdict-results">'+results+'</div>':(!wordNetState.loading&&!wordNetState.error&&wordNetState.query?'<div class="ecdict-status">'+t.empty+'</div>':""))+
+ (detail?'<div class="ecdict-detail"><div class="frequency-detail-head"><h4>'+freqEsc(detail.word)+'</h4><button class="frequency-btn" id="wordnetClear">'+t.close+'</button></div><div class="ecdict-detail-section"><strong>'+t.senses+'</strong>'+senses+'</div><div class="ecdict-detail-section"><strong>'+t.synonyms+'</strong><div class="ecdict-chips">'+(synonyms||"—")+'</div></div><div class="ecdict-detail-section"><strong>'+t.relations+'</strong>'+ (relations||'<p>—</p>')+'</div><div class="ecdict-credit">'+t.source+' · <a href="https://github.com/globalwordnet/english-wordnet" target="_blank" rel="noopener">Open English WordNet</a></div></div>':"")+
+ '<button class="frequency-btn" id="wordnetBack">← '+t.back+'</button></div>';
+ $("#wordnetSearchBtn").onclick=searchWordNet;$("#wordnetSearchInput").onkeydown=e=>{if(e.key==="Enter")searchWordNet()};
+ Array.from(document.querySelectorAll("[data-wordnet-open]")).forEach(b=>b.onclick=()=>openWordNetWord(b.dataset.wordnetOpen));
+ if($("#wordnetClear"))$("#wordnetClear").onclick=()=>{wordNetState.detail=null;renderVocab()};
+ $("#wordnetBack").onclick=()=>{vocabView="home";renderVocab()};
+}
+
+
 let frequencyStatus="idle",frequencyWords=null,frequencyLoadError=false,frequencyLearned=new Set(),frequencyPage=0,frequencySize=1000,frequencySearch="",frequencyFilter="all";
 function loadFrequencyProgress(){try{const x=JSON.parse(lsGet("eh-frequency-vocab-v1")||"[]");frequencyLearned=new Set(Array.isArray(x)?x:[])}catch(e){frequencyLearned=new Set()}}
 function saveFrequencyProgress(){lsSet("eh-frequency-vocab-v1",JSON.stringify([...frequencyLearned]))}
@@ -533,7 +585,7 @@ function renderFrequencyWords(root){
 
 function renderVocab(){
  const root=$("#vocabApp");if(!root)return;
- if(vocabView==="frequency"){renderFrequencyWords(root);return;}if(vocabView==="dictionary"){renderEcdictDictionary(root);return;}
+ if(vocabView==="frequency"){renderFrequencyWords(root);return;}if(vocabView==="dictionary"){renderEcdictDictionary(root);return;}if(vocabView==="wordnet"){renderWordNet(root);return;}
  rolloverDaily();const s=vocabStats(),pct=Math.min(100,Math.round(s.learned/VOCAB_WORDS.length*100));
  const topicNames={ "Daily life":currentLang==="en"?"Daily life":currentLang==="zh-CN"?"日常生活":"日常生活","Work":currentLang==="en"?"Work & business":currentLang==="zh-CN"?"工作与商业":"工作與商業","Study":currentLang==="en"?"Study":currentLang==="zh-CN"?"學習":"學習"};
  if(vocabView==="home"){
@@ -541,12 +593,12 @@ function renderVocab(){
  root.innerHTML=`<div class="vocab-hero"><div><div class="eyebrow">${vt("vocabEyebrow")}</div><h2>${vt("vocabHero")}</h2><p>${vt("vocabHeroDesc")}</p><div class="vocab-actions" style="justify-content:flex-start"><button class="vocab-btn primary" id="vocabStartMixed">${vt("vocabStart")} →</button><button class="vocab-btn" id="vocabStartReview">${vt("vocabReviewAll")} (${s.due})</button></div></div><div class="vocab-count"><strong>${VOCAB_WORDS.length}</strong><span>${vt("vocabWords")}</span></div></div>
  <div class="vocab-stats"><div class="vocab-stat"><span>${vt("vocabDue")}</span><strong>${s.due}</strong><small>${vt("vocabDueLabel")}</small></div><div class="vocab-stat"><span>${vt("vocabLearned")}</span><strong>${s.learned}</strong><small>${Math.round(s.learned/VOCAB_WORDS.length*100)}% ${vt("vocabProgress")}</small></div><div class="vocab-stat"><span>${vt("vocabMastered")}</span><strong>${s.mastered}</strong><small>${vt("vocabMasteredLabel")}</small></div><div class="vocab-stat"><span>${vt("vocabStreak")}</span><strong>${s.streak}</strong><small>${vt("vocabStreakLabel")}</small></div></div>
  <div class="vocab-panel"><div class="vocab-panel-head"><h3>${vt("vocabDailyTarget")}</h3><span class="vocab-muted">${vocabState.daily.count} / ${vocabState.target}</span></div><div class="vocab-progressbar"><span style="width:${Math.min(100,vocabState.daily.count/vocabState.target*100)}%"></span></div><div class="vocab-muted">${vocabState.daily.count>=vocabState.target?vt("vocabDailyDone"):vt("vocabTargetHint")}</div></div>
- <div class="vocab-tabs"><button class="vocab-tab active" data-vtab="bank">${vt("vocabBrowse")}</button><button class="vocab-tab" data-vtab="flash">${vt("vocabFlash")}</button><button class="vocab-tab" data-vtab="quiz">${vt("vocabQuiz")}</button><button class="vocab-tab" data-vtab="spell">${vt("vocabSpell")}</button><button class="vocab-tab" data-vtab="frequency">${FREQUENCY_I18N[currentLang].tab}</button><button class="vocab-tab" data-vtab="dictionary">${FREQUENCY_I18N[currentLang].dictionary}</button></div>
+ <div class="vocab-tabs"><button class="vocab-tab active" data-vtab="bank">${vt("vocabBrowse")}</button><button class="vocab-tab" data-vtab="flash">${vt("vocabFlash")}</button><button class="vocab-tab" data-vtab="quiz">${vt("vocabQuiz")}</button><button class="vocab-tab" data-vtab="spell">${vt("vocabSpell")}</button><button class="vocab-tab" data-vtab="frequency">${FREQUENCY_I18N[currentLang].tab}</button><button class="vocab-tab" data-vtab="dictionary">${FREQUENCY_I18N[currentLang].dictionary}</button><button class="vocab-tab" data-vtab="wordnet">WordNet</button></div>
  <div class="vocab-toolbar"><input class="search" id="vocabSearch" placeholder="${vt("vocabSearch")}" value="${escV(vocabFilters.search)}"><select id="vocabLevel"><option value="">${vt("vocabAllLevels")}</option>${["A1","A2","B1","B2","C1","C2"].map(x=>`<option ${vocabFilters.level===x?"selected":""}>${x}</option>`).join("")}</select><select id="vocabTopic"><option value="">${vt("vocabAllTopics")}</option>${["Daily life","Work","Study"].map(x=>`<option value="${x}" ${vocabFilters.topic===x?"selected":""}>${topicNames[x]}</option>`).join("")}</select><button class="vocab-btn ${vocabFilters.savedOnly?"primary":""}" id="vocabShowSaved">${vt("vocabFilterSaved")}</button></div>
  <div class="vocab-panel"><div class="vocab-panel-head"><h3>${vt("vocabBrowse")}</h3><span class="vocab-muted">${filtered.length} ${vt("vocabWords")}</span></div>${filtered.length?`<div style="overflow:auto"><table class="vocab-table"><thead><tr><th>${vt("vocabWord")}</th><th>${vt("vocabMeaning")}</th><th>${vt("vocabLevelCol")}</th><th>${vt("vocabStatus")}</th><th>${vt("vocabAction")}</th></tr></thead><tbody>${filtered.map(w=>{const p=vProgress(w);return `<tr><td><strong>${w.word}</strong><br><span class="vocab-muted">${w.ipa}</span></td><td>${getMeaning(w)}</td><td>${w.level}</td><td>${p.mastered?vt("vocabMasteredLabel"):p.learned?vt("vocabLearning"):vt("vocabNew")}</td><td><button class="mini-btn" data-vstudy="${w.id}">${vt("vocabMark")}</button> <button class="mini-btn" data-vfav="${w.id}">${vocabState.favorites.includes(w.id)?"♥":"♡"}</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="vocab-empty">${vt("vocabNoWords")}</div>`}</div>`;
  $("#vocabStartMixed").onclick=()=>startVocabSession("mixed","flash");$("#vocabStartReview").onclick=()=>startVocabSession("review","flash");
  $("#vocabSearch").oninput=e=>{vocabFilters.search=e.target.value;renderVocab()};$("#vocabLevel").onchange=e=>{vocabFilters.level=e.target.value;renderVocab()};$("#vocabTopic").onchange=e=>{vocabFilters.topic=e.target.value;renderVocab()};$("#vocabShowSaved").onclick=()=>{vocabFilters.savedOnly=!vocabFilters.savedOnly;renderVocab()};
- $$("[data-vtab]").forEach(b=>b.onclick=()=>{if(b.dataset.vtab==="frequency"){vocabView="frequency";if(frequencyStatus==="error")frequencyStatus="idle";renderVocab()}else if(b.dataset.vtab==="dictionary"){vocabView="dictionary";renderVocab()}else startVocabSession("mixed",b.dataset.vtab)});
+ $$("[data-vtab]").forEach(b=>b.onclick=()=>{if(b.dataset.vtab==="frequency"){vocabView="frequency";if(frequencyStatus==="error")frequencyStatus="idle";renderVocab()}else if(b.dataset.vtab==="dictionary"){vocabView="dictionary";renderVocab()}else if(b.dataset.vtab==="wordnet"){vocabView="wordnet";renderVocab()}else startVocabSession("mixed",b.dataset.vtab)});
  $$("[data-vstudy]").forEach(b=>b.onclick=()=>startVocabFromCard(b.dataset.vstudy));
  $$("[data-vfav]").forEach(b=>b.onclick=()=>{const id=b.dataset.vfav;vocabState.favorites=vocabState.favorites.includes(id)?vocabState.favorites.filter(x=>x!==id):[...vocabState.favorites,id];saveVocab();renderVocab()});
  }else if(vocabView==="session"){
