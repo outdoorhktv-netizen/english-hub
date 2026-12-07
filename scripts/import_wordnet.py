@@ -105,6 +105,7 @@ def main():
                                     if sense_id and synset_id:
                                         writers["senses"].write((sense_id, lemma, lemma.casefold(), pos, synset_id, elem.attrib.get("id")))
                                         counts["senses"] += 1
+                    elem.clear()
                 elif tag == "Synset":
                     synset_id = elem.attrib.get("id")
                     if synset_id:
