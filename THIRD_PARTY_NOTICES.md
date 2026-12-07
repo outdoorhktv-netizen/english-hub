@@ -35,3 +35,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Open English WordNet
+
+English Hub's optional WordNet feature is designed for the Open English WordNet 2025 data release.
+
+Open English WordNet is derived from Princeton WordNet and is further developed by the Open English WordNet team. The data is made available under the Creative Commons Attribution 4.0 International License (CC BY 4.0). Reuse must attribute both Princeton WordNet and the Open English WordNet team.
+
+- Open English WordNet project: https://github.com/globalwordnet/english-wordnet
+- Official downloads and licence information: https://en-word.net/downloads
+- Princeton WordNet: https://wordnet.princeton.edu/
+
+The Open English WordNet dataset is not included in this repository. Users download it directly from the official project.
